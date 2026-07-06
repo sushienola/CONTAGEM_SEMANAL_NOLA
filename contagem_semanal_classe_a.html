@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contagem Semanal - Classe A - NOLA</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+  .header { background: linear-gradient(135deg, #7b2d26, #a3392e); color: white; padding: 24px 32px; }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header p { font-size: 13px; color: #f0c0bc; margin-top: 4px; }
+  .start-screen { max-width: 520px; margin: 60px auto; background: white; border-radius: 16px; padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,0.1); }
+  .start-screen h2 { font-size: 20px; margin-bottom: 24px; color: #1a1a2e; }
+  .classe-a-badge { display: inline-block; background: linear-gradient(135deg,#d4a017,#b8860b); color: white; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 1px; margin-left: 6px; vertical-align: middle; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input { width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px; transition: border-color 0.2s; }
+  .form-group input:focus { outline: none; border-color: #a3392e; }
+  .tab-bar { display: flex; background: white; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 100; overflow-x: auto; }
+  .tab { flex: 0 0 auto; padding: 14px 18px; text-align: center; font-weight: 600; font-size: 14px; cursor: pointer; color: #718096; transition: all 0.2s; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .tab.active { color: #7b2d26; border-bottom-color: #7b2d26; background: #fdf2f2; }
+  .content { max-width: 900px; margin: 0 auto; padding: 20px 16px 90px; }
+  .category-block { background: white; border-radius: 12px; margin-bottom: 16px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.07); }
+  .category-header { background: #7b2d26; color: white; padding: 12px 20px; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+  .category-header .toggle { font-size: 18px; }
+  .category-header .count-badge { background: rgba(255,255,255,0.25); border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  .items-table { width: 100%; border-collapse: collapse; }
+  .items-table thead th { background: #edf2f7; padding: 10px 16px; text-align: left; font-size: 12px; font-weight: 700; color: #4a5568; text-transform: uppercase; letter-spacing: 0.4px; }
+  .items-table tbody tr { border-bottom: 1px solid #f0f0f0; transition: background 0.1s; }
+  .items-table tbody tr:hover { background: #f7fafc; }
+  .items-table td { padding: 10px 16px; font-size: 14px; }
+  .items-table td.cod { color: #718096; font-size: 12px; font-family: monospace; }
+  .items-table td.unid { color: #718096; font-size: 12px; font-weight: 600; }
+  .qty-input { width: 90px; padding: 6px 10px; border: 2px solid #e2e8f0; border-radius: 6px; font-size: 14px; text-align: center; transition: border-color 0.2s; }
+  .qty-input:focus { outline: none; border-color: #a3392e; background: #fdf2f2; }
+  .qty-input.filled { border-color: #48bb78; background: #f0fff4; }
+  .beer-warning { background: #fff3cd; color: #856404; border: 1px solid #ffc107; border-radius: 8px; padding: 10px 16px; margin: 12px 16px; font-size: 13px; font-weight: 600; }
+  .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 2px solid #e2e8f0; padding: 12px 24px; display: flex; gap: 12px; justify-content: center; z-index: 200; box-shadow: 0 -4px 12px rgba(0,0,0,0.1); }
+  .btn { padding: 11px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-success { background: #276749; color: white; }
+  .btn-success:hover { background: #22543d; }
+  .btn-warning { background: #c05621; color: white; }
+  .btn-warning:hover { background: #9c4221; }
+  .btn-start { width: 100%; padding: 14px; background: linear-gradient(135deg, #7b2d26, #a3392e); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .btn-start:hover { opacity: 0.95; transform: translateY(-1px); }
+  .progress-bar { height: 4px; background: #e2e8f0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #a3392e, #48bb78); transition: width 0.3s; }
+  .info-bar { background: #fdf2f2; padding: 8px 20px; font-size: 13px; color: #7b2d26; display: flex; gap: 20px; align-items: center; border-bottom: 1px solid #f5c6c2; flex-wrap: wrap; }
+  .info-bar strong { color: #5a1a15; }
+  .qty-input.dose { background:#fff8f0; }
+  .items-table th.dose-col, .items-table td.dose-col { color:#c05621; }
+  .dose-hint { font-size:11px; color:#ffc; font-weight:600; }
+  .hidden { display: none !important; }
+  .processado-row td { font-style: italic; color: #555; }
+  .processado-row td:nth-child(2) { padding-left: 28px; }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <div class="header">
+    <h1>⭐ Contagem Semanal NOLA <span class="classe-a-badge">CLASSE A</span></h1>
+    <p>Itens de maior valor — controle semanal</p>
+  </div>
+  <div class="start-screen">
+    <h2>Iniciar Contagem Semanal</h2>
+    <div class="form-group">
+      <label>Nome do Responsável</label>
+      <input type="text" id="responsible" placeholder="Digite seu nome completo" />
+    </div>
+    <div class="form-group">
+      <label>Data da Contagem</label>
+      <input type="date" id="countDate" />
+    </div>
+    <button class="btn-start" onclick="startCount()">Iniciar Contagem →</button>
+  </div>
+</div>
+
+<div id="mainApp" class="hidden">
+  <div class="header">
+    <h1>⭐ Contagem Semanal NOLA <span class="classe-a-badge">CLASSE A</span></h1>
+    <p>Preencha as quantidades de cada item</p>
+  </div>
+  <div class="info-bar">
+    <span>👤 Responsável: <strong id="infoResp"></strong></span>
+    <span>📅 Data: <strong id="infoDate"></strong></span>
+    <span id="infoProgress" style="margin-left:auto"></span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="tab-bar" id="tabBar"></div>
+  <div id="sections"></div>
+  <div class="sticky-footer">
+    <button class="btn btn-warning" onclick="clearAll()">🗑 Limpar Tudo</button>
+    <button class="btn btn-success" onclick="enviarContagem()" style="font-size:16px;padding:13px 32px;">📤 ENVIAR PARA PLANILHA</button>
+  </div>
+</div>
+
+<script>
+var PHONE = "5521959429920";
+var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBGcTMrlopJJ82Gk8FA22W_QtV1VzDe26J6j4tWEcJID3LrYlz7OJckHT98iyfgz26/exec";
+
+/* ========== ITENS CLASSE A — COZINHA ========== */
+var itensCozinha = [
+  { cat: "PROTEINAS - CARNES E AVES", items: [
+    {cod:"5194",name:"FILE MIGNON INTEIRO KG",unid:"KG"},
+    {cod:"4357",name:"FILE MIGNON LIMPO - PROCESSADO",unid:"KG"},
+    {cod:"4037",name:"PICADINHO DE MIGNON - PROCESSADO",unid:"KG"},
+    {cod:"4039",name:"MILANESA DE MIGNON - PROCESSADO",unid:"KG"},
+    {cod:"4018",name:"STEAK TARTAR MIGNON - PROCESSADO",unid:"KG"},
+    {cod:"4278",name:"BRISKET DE MIGNON PRENSADO - PROCESSADO",unid:"KG"},
+    {cod:"4210",name:"BURGUER DE CARNE - PROCESSADO",unid:"KG"},
+    {cod:"5299",name:"PALETA DE CORDEIRO",unid:"KG"},
+    {cod:"4188",name:"HARUMAKI DE CORDEIRO MONTADO - PROCESSADO",unid:"KG"},
+    {cod:"5091",name:"FRALDINHA KG",unid:"KG"},
+    {cod:"5538",name:"PALETA BOVINA",unid:"KG"},
+    {cod:"5313",name:"PEITO DE FRANGO",unid:"KG"},
+    {cod:"4089",name:"PEITO DE FRANGO TEMPERADO - PROCESSADO",unid:"KG"},
+    {cod:"4023",name:"FRANGO DESFIADO - PROCESSADO",unid:"KG"},
+    {cod:"4027",name:"FRANGO REFOGADO AO CURRY - PROCESSADO",unid:"KG"},
+    {cod:"4020",name:"FRANGO TEMPERADO SALADA GREGA - PROCESSADO",unid:"KG"}
+  ]},
+  { cat: "PROTEINAS - PEIXES E FRUTOS DO MAR", items: [
+    {cod:"5193",name:"FILE DE SALMAO",unid:"KG"},
+    {cod:"14511",name:"SALMAO EM PEDACOS",unid:"KG"},
+    {cod:"4017",name:"SALMAO ASSADO - PROCESSADO",unid:"KG"},
+    {cod:"5543",name:"LOMBO ATUM KG",unid:"KG"},
+    {cod:"4346",name:"ATUM LIMPO - PROCESSADO",unid:"KG"},
+    {cod:"4029",name:"TARTAR DE ATUM - PROCESSADO",unid:"KG"},
+    {cod:"4030",name:"MOLHO TARTAR DE ATUM - PROCESSADO",unid:"KG"},
+    {cod:"4031",name:"ABACATE TARTAR ATUM - PROCESSADO",unid:"KG"},
+    {cod:"5385",name:"TILAPIA",unid:"KG"},
+    {cod:"4365",name:"TILAPIA LIMPA - PROCESSADO",unid:"KG"},
+    {cod:"4276",name:"PEIXE GRELHADO TILAPIA - PROCESSADO",unid:"KG"}
+  ]},
+  { cat: "QUEIJOS E LATICINIOS", items: [
+    {cod:"5349",name:"QUEIJO PARMESAO",unid:"KG"},
+    {cod:"5347",name:"QUEIJO MINAS PADRAO",unid:"KG"},
+    {cod:"5345",name:"QUEIJO FETA",unid:"KG"},
+    {cod:"5340",name:"QUEIJO BURRATA KG",unid:"KG"},
+    {cod:"5338",name:"QUEIJO BRIE",unid:"KG"},
+    {cod:"5344",name:"QUEIJO DE CABRA FRESCAL KG",unid:"KG"},
+    {cod:"5342",name:"QUEIJO COALHO",unid:"UN"},
+    {cod:"5343",name:"QUEIJO CREAM CHEESE",unid:"KG"},
+    {cod:"5397",name:"MUSSARELA DE BUFALA",unid:"KG"},
+    {cod:"5222",name:"IOGURTE GREGO",unid:"KG"},
+    {cod:"5160",name:"CREME DE LEITE TETRAPACK",unid:"LT"}
+  ]}
+];
+
+/* ========== BEBIDAS — BAR (com doses) ========== */
+var catsBebidas = [
+  { cat: "VINHO TINTO", doses: true, items: [
+    {cod:"5889",name:"NATURA VARIETAL MERLOT",unid:"UN"}
+  ]},
+  { cat: "VINHO SOBREMESA", doses: true, items: [
+    {cod:"5443",name:"PORTO QUINTA CARVALHAS TAWNY LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - XAROPES", items: [
+    {cod:"5748",name:"XAROPE CURACAO BLUE LT",unid:"UN"},
+    {cod:"5747",name:"XAROPE DE CRANBERRY LT",unid:"UN"},
+    {cod:"5749",name:"XAROPE GRENADINE LT",unid:"UN"},
+    {cod:"5750",name:"XAROPE MANGA LT",unid:"UN"},
+    {cod:"5469",name:"XAROPE DE FRAMBOESA",unid:"UN"},
+    {cod:"5715",name:"ANGOSTURA LT",unid:"UN"},
+    {cod:"5683",name:"LE FRUIT PURE MONIN MIRTILO LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - WHISKEY", doses: true, items: [
+    {cod:"5446",name:"WHISKY RED LABEL LT",unid:"UN"},
+    {cod:"5693",name:"BLACK LABEL LT",unid:"UN"},
+    {cod:"5692",name:"CHIVAS REGAL 12 LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - VODKAS", doses: true, items: [
+    {cod:"5010",name:"ABSOLUT APEACH",unid:"UN"},
+    {cod:"5012",name:"VODKA ABSOLUT LT",unid:"UN"},
+    {cod:"78945",name:"WHISKY JAPONES HIBIKI LT",unid:"UN"},
+    {cod:"5456",name:"VODKA SMIRNOFF LT",unid:"UN"},
+    {cod:"5726",name:"ABSOLUT CITRON LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - VINHOS TINTO", doses: true, items: [
+    {cod:"4851",name:"HEY MALBEC",unid:"UN"},
+    {cod:"7992",name:"CHIANTI GHIBELLO",unid:"UN"},
+    {cod:"5587",name:"HUMBERTO CANALE DENARIO MALBEC TINTO LT",unid:"UN"},
+    {cod:"5468",name:"VINHO TINTO SECO COZINHA LT",unid:"UN"},
+    {cod:"5451",name:"SANGIOVESE CAPARZO LT",unid:"UN"},
+    {cod:"5404",name:"CARMENERE NATURE LT",unid:"UN"},
+    {cod:"5414",name:"CRUZ ALTA MALBEC LT",unid:"UN"},
+    {cod:"5745",name:"VINHO TINTO MEDEIROS ARES LT",unid:"UN"},
+    {cod:"5545",name:"PINOT NOIR ESCORIHUELA GASCON 2022 LT",unid:"UN"},
+    {cod:"5572",name:"CABERNET SAUV ORGANICO B.LIVE LT",unid:"UN"},
+    {cod:"1784",name:"AFRICAN HERITAGE CABERNET SAUV",unid:"UN"},
+    {cod:"5600",name:"VINHO TINTO PRIMITIVO BURDIZZO LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - VINHOS ROSE", doses: true, items: [
+    {cod:"5736",name:"ARESTI ESTATE ROSE UN",unid:"UN"},
+    {cod:"5574",name:"BIZARRA EXTRAVAGANZA NARANJA LT",unid:"UN"},
+    {cod:"5610",name:"VINHO ARESTI ESTATE SELECTION CHARDONAY LT",unid:"UN"},
+    {cod:"5541",name:"VINHO ARESTI ESTATE SAUV BLANC GF",unid:"UN"},
+    {cod:"84845",name:"KLEINKLOOF GF",unid:"UN"},
+    {cod:"5462",name:"VINHO ADELE ROSE LT",unid:"UN"},
+    {cod:"5571",name:"ROSELINE PROVENCE LT",unid:"UN"},
+    {cod:"5609",name:"VINHO ARESTI ESTATE SELECTION CABERNET SAUV. LT",unid:"UN"},
+    {cod:"5719",name:"ARESTI MANDALA BRUT 187ML",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - VINHOS BRANCO", doses: true, items: [
+    {cod:"4588",name:"HUMBERTO CANALE BRANCO",unid:"UN"},
+    {cod:"5466",name:"VINHO BRANCO COZINHA LT",unid:"UN"},
+    {cod:"5604",name:"VINHO BRANCO ALBARINO PERIPLO 2024 LT",unid:"UN"},
+    {cod:"5741",name:"DON ABEL QUERO QUERO CHARDONNAY 750ML",unid:"UN"},
+    {cod:"5617",name:"VINHO BRANCO COUNTRY WINE LT",unid:"UN"},
+    {cod:"17778",name:"DE MARTINO GF",unid:"UN"},
+    {cod:"5408",name:"CHARDONNAY SANTA ALEGRA",unid:"UN"},
+    {cod:"5685",name:"CHABLIS DOMAINE RACE LT",unid:"UN"},
+    {cod:"5597",name:"VINHO BCO ARCAIA PINOT GRIGIO 750ML",unid:"UN"},
+    {cod:"5707",name:"VINHO BRANCO JOAO PIRES 750ML",unid:"UN"},
+    {cod:"70888",name:"PINOT GRIGIO DELLE VENEZIE DOC CASTELNUOVO",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - SAKES", doses: true, items: [
+    {cod:"5454",name:"SAQUE MIRIN LT COZINHA",unid:"UN"},
+    {cod:"5452",name:"SAQUE AK RD DOURADO 740ML",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - REFRIGERANTES", items: [
+    {cod:"5410",name:"COCA COLA LATA UN",unid:"UN"},
+    {cod:"5411",name:"COCA ZERO LATA UN",unid:"UN"},
+    {cod:"5426",name:"GUARANA ZERO LATA UN",unid:"UN"},
+    {cod:"5425",name:"GUARANA LATA UN",unid:"UN"},
+    {cod:"5457",name:"SPRITE LATA UN",unid:"UN"},
+    {cod:"5737",name:"LIMONETO H20 UN",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - PROCESSADAS", items: [
+    {cod:"4362",name:"CHA DE HIBISCO - PROCESSADO",unid:"UN"},
+    {cod:"4360",name:"ESPUMA DE GENGIBRE - PROCESSADO",unid:"UN"},
+    {cod:"4342",name:"CALDA DE ACUCAR - PROCESSADO",unid:"UN"},
+    {cod:"4345",name:"MIX DE FRUTAS CLERICOT - PROCESSADO",unid:"UN"},
+    {cod:"4343",name:"CALDA DE GENGIBRE - PROCESSADOS",unid:"UN"},
+    {cod:"4363",name:"TINTURA DE CRAVO - PROCESSADO",unid:"UN"},
+    {cod:"5700",name:"VINAGRE DE SUSHI - PROCESSADO",unid:"UN"},
+    {cod:"4361",name:"MATE DA CASA - PROCESSADO",unid:"UN"},
+    {cod:"4344",name:"SUCO DE TOMATE - PROCESSADO",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - LICORES", doses: true, items: [
+    {cod:"5008",name:"APEROL LT",unid:"UN"},
+    {cod:"5429",name:"LICOR 43",unid:"UN"},
+    {cod:"5712",name:"LICOR COINTREAU 700ML",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - GIN", doses: true, items: [
+    {cod:"5691",name:"GIN GORDONS 750ML",unid:"UN"},
+    {cod:"5422",name:"GIN TANQUERAY 750ML",unid:"UN"},
+    {cod:"5735",name:"GIN BOSSA NOVA 700ML",unid:"UN"},
+    {cod:"5684",name:"GIN BEEFEATER BLACKBERRY",unid:"UN"},
+    {cod:"5725",name:"GIN THE BOTANIST SCOTCH DRY 700ML",unid:"UN"},
+    {cod:"5419",name:"GIN ARAPURU",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - DESTILADOS GERAIS", doses: true, items: [
+    {cod:"5431",name:"MARTINI ROSSO LT",unid:"UN"},
+    {cod:"5527",name:"CONHAQUE DOMECQ 1L",unid:"UN"},
+    {cod:"5711",name:"TEQUILA CUERVO CALAVERA LT",unid:"UN"},
+    {cod:"5460",name:"VERMUTH CLASICO LT",unid:"UN"},
+    {cod:"5676",name:"MARTINI BIANCO 750ML",unid:"UN"},
+    {cod:"5403",name:"CAMPARI LT",unid:"UN"},
+    {cod:"5435",name:"NOILLY PRAT DRY LT",unid:"UN"},
+    {cod:"5606",name:"LICOR CARAVELLA LIMONCELLO LT",unid:"UN"},
+    {cod:"5449",name:"RUM BACARDI 8 ANOS LT",unid:"UN"},
+    {cod:"5447",name:"RUM HAVANA 3 ANOS LT",unid:"UN"},
+    {cod:"5461",name:"VERMUTH PUNT E MES LT",unid:"UN"},
+    {cod:"5720",name:"BRUTAL FRUIT UN",unid:"UN"},
+    {cod:"5430",name:"MARTINI DRY LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - CHAMPAGNE / ESPUMANTE", doses: true, items: [
+    {cod:"5416",name:"ESPUMANTE PARA DRINK",unid:"UN"},
+    {cod:"5601",name:"ESPUMANTE JOLIE ROSE GF",unid:"UN"},
+    {cod:"5445",name:"PROSECCO VILLA SANDI",unid:"UN"},
+    {cod:"55452",name:"BEVITTO BRUT BRANCO",unid:"UN"},
+    {cod:"5415",name:"ESPUMANTE ADOLFO LONA ROSE GF",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - CERVEJAS", items: [
+    {cod:"5753",name:"CERVEJA HEINEKEN ZERO UN",unid:"UN"},
+    {cod:"5755",name:"CERVEJA PRAYA UN",unid:"UN"},
+    {cod:"5409",name:"CHOPP BRAHMA LT",unid:"UN"},
+    {cod:"5752",name:"CERVEJA HEINEKEN UN",unid:"UN"},
+    {cod:"5598",name:"CERVEJA BECKS LONGNECK UN",unid:"UN"},
+    {cod:"5739",name:"CHOPP HEINEKEN LT",unid:"UN"},
+    {cod:"5405",name:"CERVEJA COLORADO LAGER 600ML",unid:"UN"},
+    {cod:"5578",name:"CORONA CERO SUNBREW LONG",unid:"UN"},
+    {cod:"5458",name:"STELLA ARTOIS",unid:"UN"},
+    {cod:"5754",name:"CERVEJA BLUE MOON UN",unid:"UN"},
+    {cod:"5413",name:"COLORADO LAGER 355ML",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - CAFES E CHA", items: [
+    {cod:"5433",name:"MATE LIMAO PEPE",unid:"UN"},
+    {cod:"5432",name:"MATE LEAO GRANEL KG",unid:"UN"},
+    {cod:"5751",name:"CHA DE AMORA UN",unid:"UN"},
+    {cod:"5105",name:"CAFE CAPSULA DESCAFEINADO",unid:"UN"},
+    {cod:"5434",name:"MATE NATURAL PEPE",unid:"UN"},
+    {cod:"5104",name:"CAFE BRASIL CAPSULA",unid:"UN"},
+    {cod:"5106",name:"CAFE CAPSULA NEPAL UN",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - CACHACA", doses: true, items: [
+    {cod:"5402",name:"CACHACA QUINTA BRANCA LT",unid:"UN"},
+    {cod:"5656",name:"AGUARDENTE LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - AGUAS", items: [
+    {cod:"5659",name:"AGUA MINERAL SEM GAS PET 1500ML",unid:"UN"},
+    {cod:"5004",name:"AGUA TONICA",unid:"UN"},
+    {cod:"5000",name:"AGUA COM GAS UN",unid:"UN"},
+    {cod:"5001",name:"AGUA DE COCO",unid:"UN"},
+    {cod:"5759",name:"ACQUA PANNA SEM GAS UN",unid:"UN"},
+    {cod:"5003",name:"AGUA SEM GAS UN",unid:"UN"},
+    {cod:"5005",name:"AGUA TONICA ZERO",unid:"UN"},
+    {cod:"5758",name:"AGUA SAN PELLEGRINO COM GAS UN",unid:"UN"}
+  ]},
+  { cat: "BEBIDAS - SUCOS", items: [
+    {cod:"5381",name:"SUCO MORANGO C LIMAO PEPE",unid:"UN"},
+    {cod:"7695",name:"SUCO DE CRANBERRY",unid:"UN"},
+    {cod:"5380",name:"SUCO DE TOMATE LT",unid:"UN"}
+  ]},
+  { cat: "BEBIDA NAO ALCOOLICA", items: [
+    {cod:"8074",name:"PREPARADO DE TONICA SEM ACUCAR",unid:"UN"},
+    {cod:"8447",name:"PREPARADO DE TONICA COM ACUCAR",unid:"UN"}
+  ]}
+];
+
+/* ========== MONTAR SETORES ========== */
+function deepCopy(a) { return JSON.parse(JSON.stringify(a)); }
+function stripDoses(cats) { var c = deepCopy(cats); c.forEach(function(cat){ delete cat.doses; }); return c; }
+
+var setores = [
+  { nome: "COZINHA",          icon: "\uD83C\uDF73", bebidas: false, cats: deepCopy(itensCozinha) },
+  { nome: "ESTOQUE",          icon: "\uD83C\uDFEA", bebidas: false, cats: deepCopy(itensCozinha) },
+  { nome: "COPA E BAR",       icon: "\uD83C\uDF78", bebidas: true,  cats: deepCopy(catsBebidas) },
+  { nome: "ESTOQUE BEBIDAS",  icon: "\uD83C\uDF77", bebidas: true,  cats: stripDoses(catsBebidas) }
+];
+
+var responsible = '', countDate = '', counts = {}, currentSetor = 0;
+
+function startCount() {
+  responsible = document.getElementById('responsible').value.trim();
+  countDate = document.getElementById('countDate').value;
+  if (!responsible || !countDate) { alert('Preencha o nome do responsavel e a data!'); return; }
+  var d = new Date(countDate + 'T00:00:00');
+  document.getElementById('infoResp').textContent = responsible;
+  document.getElementById('infoDate').textContent = d.toLocaleDateString('pt-BR');
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  buildTabs();
+  setores.forEach(function(s, si) { buildSection(si); });
+  switchSetor(0);
+  updateProgress();
+}
+
+function buildTabs() {
+  var bar = document.getElementById('tabBar');
+  bar.innerHTML = '';
+  setores.forEach(function(s, si) {
+    var tab = document.createElement('div');
+    tab.className = 'tab' + (si === 0 ? ' active' : '');
+    tab.id = 'tab-' + si;
+    tab.textContent = s.icon + ' ' + s.nome;
+    tab.onclick = function() { switchSetor(si); };
+    bar.appendChild(tab);
+  });
+  var cont = document.getElementById('sections');
+  cont.innerHTML = '';
+  setores.forEach(function(s, si) {
+    var sec = document.createElement('div');
+    sec.id = 'section-' + si;
+    sec.className = 'content' + (si === 0 ? '' : ' hidden');
+    cont.appendChild(sec);
+  });
+}
+
+function buildSection(si) {
+  var s = setores[si];
+  var section = document.getElementById('section-' + si);
+  section.innerHTML = '';
+  if (s.bebidas) {
+    var warn = document.createElement('div');
+    warn.className = 'beer-warning';
+    var hasSomeDoses = s.cats.some(function(c){ return c.doses; });
+    if (hasSomeDoses) {
+      warn.innerHTML = '\u26a0\ufe0f <strong>ATEN\u00c7\u00c3O:</strong> Conte sempre as GARRAFAS/UNIDADES inteiras. Nas bebidas destiladas, vinhos e sak\u00eas, informe tamb\u00e9m as DOSES da garrafa aberta. N\u00e3o use v\u00edrgula em garrafas.';
+    } else {
+      warn.innerHTML = '\u26a0\ufe0f <strong>ATEN\u00c7\u00c3O:</strong> Conte sempre as GARRAFAS/UNIDADES inteiras. N\u00e3o use v\u00edrgula.';
+    }
+    section.appendChild(warn);
+  }
+  var isBebidas = s.bebidas;
+  s.cats.forEach(function(cat, ci) {
+    var hasDoses = !!cat.doses;
+    var block = document.createElement('div');
+    block.className = 'category-block';
+    var hdr = document.createElement('div');
+    hdr.className = 'category-header';
+    hdr.innerHTML = '<span>' + cat.cat + (hasDoses ? ' <span class="dose-hint">(garrafas + doses)</span>' : '') + '</span><div style="display:flex;gap:10px;align-items:center"><span class="count-badge" id="badge-' + si + '-' + ci + '">0/' + cat.items.length + '</span><span class="toggle">\u25b2</span></div>';
+    var body = document.createElement('div');
+    body.id = 'catbody-' + si + '-' + ci;
+    var table = document.createElement('table');
+    table.className = 'items-table';
+    var head = '<thead><tr><th>COD</th><th>PRODUTO</th>' + (!isBebidas ? '<th>UNID</th>' : '');
+    if (hasDoses) head += '<th>GARRAFAS</th><th class="dose-col">DOSES</th>';
+    else head += '<th>QTD</th>';
+    head += '</tr></thead>';
+    table.innerHTML = head;
+    var tbody = document.createElement('tbody');
+    cat.items.forEach(function(item, ii) {
+      var key = si + '-' + ci + '-' + ii;
+      var tr = document.createElement('tr');
+      if (item.name.indexOf('PROCESSADO') > -1) tr.className = 'processado-row';
+      var intGuard = isBebidas ? ' onkeypress="return /[0-9]/.test(String.fromCharCode(event.charCode))"' : '';
+      var stepVal = isBebidas ? '1' : '0.001';
+      var cells = '<td class="cod">' + item.cod + '</td><td>' + item.name + '</td>' + (!isBebidas ? '<td class="unid">' + (item.unid||'') + '</td>' : '') + '<td><input class="qty-input" type="number" id="inp-' + key + '" step="' + stepVal + '" min="0"' + intGuard + ' placeholder="0" oninput="onInput(\'' + key + '\',' + si + ',' + ci + ',' + isBebidas + ')" /></td>';
+      if (hasDoses) {
+        cells += '<td><input class="qty-input dose" type="number" id="inp-' + key + '-d" step="0.5" min="0" placeholder="0" oninput="onInput(\'' + key + '-d\',' + si + ',' + ci + ',false)" /></td>';
+      }
+      tr.innerHTML = cells;
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    body.appendChild(table);
+    block.appendChild(hdr);
+    block.appendChild(body);
+    hdr.addEventListener('click', function() {
+      var b = document.getElementById('catbody-' + si + '-' + ci);
+      var tog = hdr.querySelector('.toggle');
+      if (b.style.display === 'none') { b.style.display = ''; tog.textContent = '\u25b2'; }
+      else { b.style.display = 'none'; tog.textContent = '\u25bc'; }
+    });
+    section.appendChild(block);
+  });
+}
+
+function onInput(key, si, ci, isBebidas) {
+  var inp = document.getElementById('inp-' + key);
+  var val = inp.value;
+  if (isBebidas) { val = val.replace(/[^0-9]/g, ''); inp.value = val; }
+  counts[key] = val;
+  inp.classList.toggle('filled', val !== '' && parseFloat(val) > 0);
+  var cat = setores[si].cats[ci];
+  var filled = 0;
+  cat.items.forEach(function(_, ii) { var v = counts[si + '-' + ci + '-' + ii]; if (v && parseFloat(v) > 0) filled++; });
+  var badge = document.getElementById('badge-' + si + '-' + ci);
+  if (badge) badge.textContent = filled + '/' + cat.items.length;
+  updateProgress();
+}
+
+function updateProgress() {
+  var total = 0, filled = 0;
+  setores.forEach(function(s, si) {
+    s.cats.forEach(function(cat, ci) {
+      cat.items.forEach(function(_, ii) {
+        total++;
+        var v = counts[si + '-' + ci + '-' + ii];
+        if (v && parseFloat(v) > 0) filled++;
+      });
+    });
+  });
+  var pct = total ? Math.round(filled / total * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('infoProgress').textContent = filled + '/' + total + ' itens preenchidos (' + pct + '%)';
+}
+
+function switchSetor(t) {
+  currentSetor = t;
+  setores.forEach(function(s, si) {
+    document.getElementById('tab-' + si).classList.toggle('active', si === t);
+    document.getElementById('section-' + si).classList.toggle('hidden', si !== t);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearAll() {
+  if (!confirm('Deseja limpar TODAS as quantidades preenchidas?')) return;
+  counts = {};
+  document.querySelectorAll('.qty-input').forEach(function(i) { i.value = ''; i.classList.remove('filled'); });
+  document.querySelectorAll('.count-badge').forEach(function(b) { var p = b.textContent.split('/'); b.textContent = '0/' + p[1]; });
+  updateProgress();
+}
+
+function buildPayloadRows() {
+  var rows = [];
+  setores.forEach(function(s, si) {
+    s.cats.forEach(function(cat, ci) {
+      cat.items.forEach(function(item, ii) {
+        var v = counts[si + '-' + ci + '-' + ii] || '';
+        var dv = counts[si + '-' + ci + '-' + ii + '-d'] || '';
+        var hasV = v !== '' && parseFloat(v) > 0;
+        var hasD = dv !== '' && parseFloat(dv) > 0;
+        if (!hasV && !hasD) return;
+        rows.push({
+          setor: s.nome,
+          categoria: cat.cat,
+          cod: item.cod,
+          produto: item.name,
+          unidade: item.unid || 'UN',
+          garrafas_qtd: hasV ? (s.bebidas ? parseInt(v) : parseFloat(v)) : '',
+          doses: (cat.doses && hasD) ? parseFloat(dv) : ''
+        });
+      });
+    });
+  });
+  return rows;
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function buildShortMsg(setorNome) {
+  var agora = new Date();
+  var dataStr = pad2(agora.getDate()) + '/' + pad2(agora.getMonth() + 1) + '/' + agora.getFullYear();
+  var horaStr = pad2(agora.getHours()) + ':' + pad2(agora.getMinutes());
+  return 'CONTAGEM SEMANAL CLASSE A - SETOR ' + setorNome + ' EM ' + dataStr + ' POR ' + responsible + ' AS ' + horaStr;
+}
+
+async function enviarContagem() {
+  var setorAtual = setores[currentSetor];
+  var rows = buildPayloadRows();
+  if (rows.length === 0) { alert('Nenhum item preenchido para enviar.'); return; }
+  var payload = {
+    responsavel: responsible,
+    data: countDate,
+    setorAtivo: setorAtual ? setorAtual.nome : '',
+    enviadoEm: new Date().toISOString(),
+    itens: rows
+  };
+  var btns = document.querySelectorAll('.sticky-footer .btn');
+  btns.forEach(function(b) { b.disabled = true; });
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    mostrarConfirmacaoEnvio(setorAtual ? setorAtual.nome : '');
+  } catch (e) {
+    alert('Nao foi possivel enviar para a planilha. Verifique a conexao e tente novamente.');
+  } finally {
+    btns.forEach(function(b) { b.disabled = false; });
+  }
+}
+
+function mostrarConfirmacaoEnvio(setorNome) {
+  var msg = buildShortMsg(setorNome);
+  var encoded = encodeURIComponent(msg);
+  var url = 'https://api.whatsapp.com/send?phone=' + PHONE + '&text=' + encoded;
+  var old = document.getElementById('waOverlay'); if (old) old.remove();
+  var overlay = document.createElement('div');
+  overlay.id = 'waOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;';
+  overlay.innerHTML = '<div style="background:white;border-radius:20px;padding:36px 32px;max-width:480px;width:100%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,0.4);"><div style="font-size:56px;margin-bottom:12px;">\u2705</div><h2 style="font-size:20px;color:#1a1a2e;margin-bottom:8px;">Contagem enviada para a planilha!</h2><p style="color:#718096;font-size:14px;margin-bottom:20px;">Setor: <strong>' + setorNome + '</strong><br>Agora envie o aviso no WhatsApp:</p><div style="background:#f7fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:13px;color:#2d3748;margin-bottom:20px;font-family:monospace;">' + msg + '</div><a href="' + url + '" target="_blank" rel="noopener noreferrer" style="display:block;background:#25D366;color:white;text-decoration:none;padding:16px 24px;border-radius:12px;font-size:17px;font-weight:700;margin-bottom:12px;" onclick="document.getElementById(\'waOverlay\').remove()">\uD83D\uDCF2 ENVIAR AVISO NO WHATSAPP</a><button onclick="document.getElementById(\'waOverlay\').remove()" style="background:none;border:none;color:#a0aec0;font-size:13px;cursor:pointer;padding:8px;">Fechar</button></div>';
+  document.body.appendChild(overlay);
+}
+
+document.getElementById('countDate').valueAsDate = new Date();
+</script>
+</body>
+</html>
